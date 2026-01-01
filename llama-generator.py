@@ -29,9 +29,9 @@ def list_image_files(path: str):
                 files.append(filepath)
     return files
 
-def ListToString(list):
+def list_to_string(lst):
     string = ""
-    for element in list:
+    for element in lst:
         string += "-" + element
 
     return string
@@ -52,9 +52,6 @@ if output_individual_sprites and not os.path.exists('sprites'):
 with Image.open(feature_files['base'][0]) as image:
     image_size = image.size
 
-database = open('database.txt', 'w')
-database.write('#number,base,attributes..\n')
-
 combinations = list(itertools.product(*feature_files.values()))
 total = len(combinations)
 if shuffle:
@@ -69,35 +66,36 @@ spritesheet = Image.new('RGBA', (width, height))
 x = 0
 y = 0
 
-for (number, files) in enumerate(combinations):
-    print(f'Generating llama {number+1}/{total}', end='\r')
+with open('database.txt', 'w') as database_file:
+    database_file.write('#number,base,attributes..\n')
 
-    llama_image = Image.new('RGBA', image_size, )
-    data = []
+    for (number, files) in enumerate(combinations):
+        print(f'Generating llama {number+1}/{total}', end='\r')
 
-    for file in files:
-        if file is None:
-            continue
+        llama_image = Image.new('RGBA', image_size)
+        data = []
 
-        with Image.open(file) as feature_image:
-            llama_image.alpha_composite(feature_image)
+        for file in files:
+            if file is None:
+                continue
 
-        attributes = os.path.basename(file).split('.')[0]
-        data.append(attributes)
+            with Image.open(file) as feature_image:
+                llama_image.alpha_composite(feature_image)
 
-    spritesheet.paste(llama_image, (x, y))
-    x += image_size[0]
-    if x >= spritesheet.width:
-        x = 0
-        y += image_size[1]
+            attributes = os.path.basename(file).split('.')[0]
+            data.append(attributes)
 
-    if output_individual_sprites:
-        llama_image = llama_image.resize((llama_image.width * 10, llama_image.height * 10), 0)
-        llama_image.save(os.path.join('sprites', f'llama{ListToString(data)}.png'))
+        spritesheet.paste(llama_image, (x, y))
+        x += image_size[0]
+        if x >= spritesheet.width:
+            x = 0
+            y += image_size[1]
 
-    database.write(','.join(data) + '\n')
+        if output_individual_sprites:
+            llama_image = llama_image.resize((llama_image.width * 10, llama_image.height * 10), 0)
+            llama_image.save(os.path.join('sprites', f'llama{list_to_string(data)}.png'))
+
+        database_file.write(','.join(data) + '\n')
 
 spritesheet = spritesheet.resize((spritesheet.width * 10, spritesheet.height * 10), 0)
 spritesheet.save('llamapunks.png')
-
-database.close()
